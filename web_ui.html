@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GZ 解锁助手 · 本地图形界面</title>
+<style>
+  :root{
+    --bg:#f5f7fb; --card:#ffffff; --line:#e3e8f0; --text:#1c2434; --muted:#6b768c;
+    --blue:#2563eb; --blue-h:#1d4ed8; --green:#0d9488; --green-h:#0f766e;
+    --amber:#b45309; --amber-bg:#fffbeb; --red:#dc2626; --shadow:0 4px 20px rgba(28,36,52,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:14px/1.6 "Microsoft YaHei","Segoe UI",sans-serif}
+  header{background:var(--card);border-bottom:1px solid var(--line);padding:16px 28px;
+    display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:38px;height:38px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#0d9488);
+    color:#fff;display:grid;place-items:center;font-weight:700;font-size:17px;letter-spacing:-1px}
+  h1{font-size:18px;margin:0;font-weight:700}
+  .sub{color:var(--muted);font-size:12px;margin-top:1px}
+  .badge{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;border-radius:999px;
+    padding:4px 12px;font-size:12px;font-weight:600}
+  .ver{color:var(--muted);font-size:12px;font-weight:600}
+  main{max-width:1260px;margin:22px auto;padding:0 20px;display:grid;
+    grid-template-columns:390px 1fr;gap:18px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+    box-shadow:var(--shadow);padding:20px;transition:border-color .15s,box-shadow .15s}
+  .card.dragover{border-color:var(--blue);box-shadow:0 0 0 4px rgba(37,99,235,.14)}
+  .card h2{font-size:14px;margin:0 0 14px;display:flex;align-items:center;gap:8px}
+  .step{width:22px;height:22px;border-radius:6px;background:#eff6ff;color:var(--blue);
+    display:grid;place-items:center;font-size:12px;font-weight:700}
+  label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 6px}
+  .row{display:flex;gap:8px}
+  input[type=text],select{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;
+    padding:9px 11px;font:13px/1.4 inherit;color:var(--text);background:#fff;outline:none}
+  input[type=text]:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  button{border:0;border-radius:8px;padding:9px 14px;font:600 13px inherit;cursor:pointer;
+    transition:.15s;white-space:nowrap}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .btn-sec{background:#eff3fa;color:#334155;border:1px solid var(--line)}
+  .btn-sec:hover:not(:disabled){background:#e2e8f5}
+  .btn-blue{background:var(--blue);color:#fff}
+  .btn-blue:hover:not(:disabled){background:var(--blue-h)}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-green:hover:not(:disabled){background:var(--green-h)}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+  .actions button{padding:11px 8px;font-size:13px}
+  .check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13px;cursor:pointer}
+  .check input{accent-color:var(--blue);width:15px;height:15px}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{background:#f1f5f9;color:#475569;border:1px solid var(--line);border-radius:6px;
+    padding:3px 8px;font-size:11px;cursor:pointer;max-width:100%;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .chip:hover{background:#dbeafe;color:var(--blue)}
+  .note{margin-top:18px;background:var(--amber-bg);border:1px solid #fde68a;border-radius:9px;
+    padding:12px 14px;font-size:12px;color:#78350f}
+  .note b{display:block;margin-bottom:4px;color:var(--amber)}
+  .note ul{margin:4px 0 0;padding-left:18px}
+  .status{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;
+    padding:4px 10px;border-radius:999px;background:#f1f5f9;color:#475569}
+  .pill .dot{width:7px;height:7px;border-radius:50%;background:#94a3b8}
+  .pill.running{background:#eff6ff;color:var(--blue)}
+  .pill.running .dot{background:var(--blue);animation:pulse 1s infinite}
+  .pill.done{background:#ecfdf5;color:#047857}
+  .pill.done .dot{background:#10b981}
+  .pill.error{background:#fef2f2;color:var(--red)}
+  .pill.error .dot{background:var(--red)}
+  @keyframes pulse{50%{opacity:.25}}
+  .toolbar{display:flex;gap:8px}
+  .toolbar button{background:#f1f5f9;color:#475569;font-size:12px;padding:5px 10px}
+  .toolbar button:hover{background:#e2e8f0}
+  /* 进度条 */
+  .progress-box{display:none;margin-bottom:12px;padding:12px 14px;background:#f8fafc;
+    border:1px solid var(--line);border-radius:9px}
+  .progress-box.show{display:block}
+  .phead{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:#334155;margin-bottom:8px}
+  .pbar{height:9px;border-radius:999px;background:#e2e8f0;overflow:hidden;position:relative}
+  .pfill{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#2563eb,#0d9488);
+    transition:width .25s ease}
+  .pfill.indet{width:35%;animation:slide 1.2s ease-in-out infinite}
+  @keyframes slide{0%{margin-left:-35%}100%{margin-left:100%}}
+  .pmeta{font-size:11px;color:var(--muted);margin-top:6px;min-height:16px}
+  .ctrls{display:none;gap:8px;justify-content:flex-end;margin-top:10px}
+  .ctrls button{font-size:12px;padding:5px 13px}
+  #btnStop{background:#fef2f2;color:var(--red);border:1px solid #fecaca}
+  /* 命中结果 */
+  .hitbox{display:none;margin-bottom:12px;padding:14px 16px;background:#ecfdf5;
+    border:1px solid #6ee7b7;border-radius:9px}
+  .hitbox.show{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .hitbox .lab{font-size:12px;font-weight:700;color:#047857}
+  .hitbox .pwd{font:700 20px/1.4 Consolas,"Cascadia Mono",monospace;color:#065f46;word-break:break-all}
+  .log{background:#0f172a;color:#dbe4f3;border-radius:9px;padding:14px 16px;min-height:380px;
+    max-height:58vh;overflow:auto;font:12.5px/1.75 Consolas,"Cascadia Mono",monospace;
+    white-space:pre-wrap;word-break:break-all}
+  .log .l-ok{color:#6ee7b7}
+  .log .l-hit{display:inline-block;background:#14532d;color:#fde047;font-weight:700;
+    font-size:14px;padding:2px 8px;border:1px solid #22c55e;border-radius:5px;margin:2px 0}
+  .log .l-err{color:#fca5a5}.log .l-tag{color:#93c5fd}.log .l-dim{color:#94a3b8}
+  .empty{color:#64748b;text-align:center;padding:140px 20px;font-size:13px}
+  /* 拖拽全屏提示 */
+  .dropmask{position:fixed;inset:0;background:rgba(37,99,235,.14);border:3px dashed var(--blue);
+    display:none;align-items:center;justify-content:center;z-index:80;pointer-events:none}
+  .dropmask.show{display:flex}
+  .dropcard{background:#fff;padding:26px 40px;border-radius:14px;font-size:16px;font-weight:700;
+    color:var(--blue);box-shadow:0 12px 40px rgba(37,99,235,.2)}
+  /* 文件浏览弹窗 */
+  .mask{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;
+    align-items:center;justify-content:center;padding:20px;z-index:50}
+  .mask.show{display:flex}
+  .dialog{background:#fff;border-radius:14px;width:min(780px,96vw);max-height:86vh;
+    display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .dhead{padding:14px 20px;border-bottom:1px solid var(--line);display:flex;
+    align-items:center;justify-content:space-between}
+  .dhead h3{margin:0;font-size:15px}
+  .drives,.shortcuts{padding:8px 20px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+  .drives button,.shortcuts button{background:#f1f5f9;color:#334155;font-size:12px;padding:4px 10px}
+  .drives button:hover,.shortcuts button:hover{background:#dbeafe;color:var(--blue)}
+  .shortcuts button{background:#eff6ff;color:#1d4ed8}
+  .dpath{padding:10px 20px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+  .dpath input[type=text]{padding:7px 10px;font-size:12px}
+  .flist{overflow:auto;flex:1;min-height:240px}
+  .fitem{display:flex;align-items:center;gap:10px;padding:8px 20px;border-bottom:1px solid #f1f5f9;
+    cursor:pointer;font-size:13px}
+  .fitem:hover{background:#eff6ff}
+  .fitem .ic{width:20px;text-align:center;font-size:15px;flex:none}
+  .fitem .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fitem .sz,.fitem .dt{color:var(--muted);font-size:12px;flex:none}
+  .fitem.dir .nm{font-weight:600;color:#1d4ed8}
+  .dfoot{padding:10px 20px;border-top:1px solid var(--line);color:var(--muted);
+    font-size:12px;display:flex;justify-content:space-between;align-items:center}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="logo">GZ</div>
+    <div><h1>GZ 解锁助手</h1><div class="sub">先诊断真实格式，再判断能否恢复 —— 避免在不可能的空间里盲跑</div></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="badge">● 仅本机运行 · 文件不上传</span>
+    <span class="ver" id="ver">v2.1</span>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="dropZone">
+    <h2><span class="step">1</span>选择目标文件</h2>
+    <div class="row">
+      <input id="path" type="text" placeholder="把文件拖进来，或粘贴路径，或点右侧浏览" autocomplete="off">
+      <button class="btn-sec" id="btnBrowse">浏览文件…</button>
+    </div>
+    <div class="hint">支持任意扩展名（.gz / .7z / .zip / .rar 等），自动识别真实格式；拖放文件到页面任意处即可填入。</div>
+    <div class="chips" id="recentFiles"></div>
+
+    <h2 style="margin-top:22px"><span class="step">2</span>恢复选项</h2>
+    <label for="level">恢复强度（仅「诊断并恢复」时生效）</label>
+    <select id="level">
+      <option value="fast">fast · 常用口令与短数字/字母（约 30 秒，推荐）</option>
+      <option value="mid">mid · 中等字典与掩码（可能数十分钟，占用算力）</option>
+      <option value="deep">deep · 深度穷举（数小时以上，谨慎）</option>
+    </select>
+
+    <label for="dict">候选密码本（7z / OpenSSL 恢复必需，UTF-8 每行一条，可拖入 .txt）</label>
+    <div class="row">
+      <input id="dict" type="text" placeholder="拖入密码本文件，或点击右侧选择…">
+      <button class="btn-sec" id="btnDict" style="padding:9px 10px">选密码本</button>
+    </div>
+    <div class="chips" id="recentDicts"></div>
+
+    <label for="workers">7z 字典验证并发进程数（0 = 自动）</label>
+    <div class="row">
+      <input id="workers" type="text" value="0" placeholder="0 表示自动（约 CPU 核心数-2）">
+    </div>
+
+    <label class="check"><input type="checkbox" id="extract">
+      解出 gzip 内嵌层到磁盘（默认只读诊断，不写任何文件）</label>
+    <label class="check"><input type="checkbox" id="verify">
+      命中后做完整解压校验（需安装 py7zr / 7-Zip）</label>
+
+    <div class="actions">
+      <button class="btn-green" id="btnDiag">仅诊断（只读）</button>
+      <button class="btn-blue" id="btnRec">诊断并尝试恢复</button>
+    </div>
+
+    <div class="note">
+      <b>关于 .GZ 密码</b>
+      标准 gzip（RFC 1952）没有密码字段。提示密码通常意味着：扩展名被改错、.tar.gz 内嵌了加密包，或外层另有 OpenSSL/GPG 加密。
+      本工具先识别真实格式再给结论；RAR5/RAR4/ZIP 可调用本地恢复引擎；7z 会解析 AES 迭代参数，再用密码本做多进程字典验证（需 py7zr）；长随机密码仍会如实告知不可行。
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="status">
+      <div><h2 style="margin:0"><span class="step">3</span>诊断与恢复结果</h2></div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <span class="pill" id="pill"><span class="dot"></span><span id="pillText">等待操作</span></span>
+        <div class="toolbar">
+          <button id="btnCopy">复制日志</button>
+          <button id="btnClear">清空</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-box" id="progressBox">
+      <div class="phead"><span id="pPhase">准备中…</span><span id="pPct">—</span></div>
+      <div class="pbar"><div class="pfill" id="pFill"></div></div>
+      <div class="pmeta" id="pMeta"></div>
+      <div class="ctrls" id="ctrlBox">
+        <button class="btn-sec" id="btnPause" data-action="pause">⏸ 暂停</button>
+        <button class="btn-sec" id="btnStop">⏹ 停止</button>
+      </div>
+    </div>
+
+    <div class="hitbox" id="hitBox">
+      <div><div class="lab">已找到解压密码</div><div class="pwd" id="hitPwd"></div></div>
+      <button class="btn-green" id="btnCopyPwd">复制密码</button>
+    </div>
+
+    <div class="log" id="log"><div class="empty">选择文件后点击「仅诊断」或「诊断并尝试恢复」<br>这里会实时显示格式识别、加密参数、密码本进度与结果</div></div>
+  </section>
+</main>
+
+<div class="dropmask" id="dropmask"><div class="dropcard">松开鼠标即可载入文件</div></div>
+
+<div class="mask" id="mask">
+  <div class="dialog">
+    <div class="dhead"><h3 id="dlgTitle">浏览本机文件</h3><button class="btn-sec" id="dlgClose">关闭</button></div>
+    <div class="shortcuts" id="shortcuts"></div>
+    <div class="drives" id="drives"></div>
+    <div class="dpath">
+      <button class="btn-sec" id="btnUp">↑ 上级</button>
+      <input id="dlgPath" type="text" placeholder="输入目录路径后回车">
+      <button class="btn-blue" id="btnGo">前往</button>
+      <input id="dlgSearch" type="text" placeholder="在当前目录搜索文件名…" style="max-width:200px">
+    </div>
+    <div class="flist" id="flist"></div>
+    <div class="dfoot"><span>仅浏览与选择，不会修改你的文件</span><span id="dlgHint"></span></div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const UI_VERSION = '2.1';
+let pollTimer = null, currentTask = null, currentAction = null, browseMode = 'file', lastLines = 0;
+let dirCache = {dirs:[], files:[]};
+
+function esc(s){return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function colorLine(t){
+  let s = esc(t);
+  if (/未命中|错误|失败|不可行|不支持|未找到|\[!\]/.test(s)) return '<span class="l-err">'+s+'</span>';
+  if (/命中|密码[:：]|PASSWORD|FOUND/i.test(s)) return '<span class="l-hit">'+s+'</span>';
+  if (/结论|说明|真实格式|gzip 头/.test(s)) return '<span class="l-ok">'+s+'</span>';
+  if (/^>>>/.test(s)) return '<span class="l-tag">'+s+'</span>';
+  return s;
+}
+function setStatus(kind, text){
+  const p = $('pill');
+  p.className = 'pill' + (kind ? ' ' + kind : '');
+  $('pillText').textContent = text;
+}
+function clearLog(){
+  if (pollTimer){clearInterval(pollTimer); pollTimer = null;}
+  currentTask = null; currentAction = null; lastLines = 0;
+  $('log').innerHTML = '';
+  $('hitBox').classList.remove('show');
+  $('progressBox').classList.remove('show');
+  $('ctrlBox').style.display = 'none';
+  $('btnPause').disabled = false; $('btnStop').disabled = false;
+  $('btnPause').textContent = '⏸ 暂停'; $('btnPause').dataset.action = 'pause';
+  $('pFill').className = 'pfill';
+  $('btnDiag').disabled = false; $('btnRec').disabled = false;
+}
+function appendLines(lines){
+  const log = $('log');
+  if (log.querySelector('.empty')) log.innerHTML = '';
+  for (let i = lastLines; i < lines.length; i++){
+    const div = document.createElement('div');
+    div.innerHTML = colorLine(lines[i]);
+    log.appendChild(div);
+  }
+  lastLines = lines.length;
+  log.scrollTop = log.scrollHeight;
+}
+function showProgress(p){
+  if (!p) return;
+  $('progressBox').classList.add('show');
+  $('pPhase').textContent = p.phase || '处理中…';
+  const fill = $('pFill');
+  if (p.total && p.done != null){
+    fill.className = 'pfill';
+    const pct = Math.min(100, p.done / p.total * 100);
+    fill.style.width = pct.toFixed(1) + '%';
+    $('pPct').textContent = pct.toFixed(1) + '%';
+    const parts = ['已验证 ' + p.done.toLocaleString() + ' / ' + p.total.toLocaleString() + ' 条'];
+    if (p.rate) parts.push('速率 ' + p.rate + ' H/s');
+    if (p.eta != null) parts.push('预计剩余 ' + fmtEta(p.eta));
+    $('pMeta').textContent = parts.join('  ·  ');
+  } else {
+    fill.className = 'pfill indet';
+    fill.style.width = '';
+    $('pPct').textContent = '—';
+    $('pMeta').textContent = p.phase || '正在执行…';
+  }
+}
+function fmtEta(sec){
+  if (sec < 60) return Math.ceil(sec) + ' 秒';
+  if (sec < 3600) return (sec/60).toFixed(1) + ' 分钟';
+  return (sec/3600).toFixed(1) + ' 小时';
+}
+function findHit(lines){
+  for (let i = lines.length - 1; i >= 0; i--){
+    const m = lines[i].match(/>>>\s*命中\s*(?:7z\s*)?密码[:：]\s*(.+)$/);
+    if (m) return m[1].trim();
+    const m2 = lines[i].match(/>>>\s*命中 OpenSSL 口令[:：]\s*(.+?)\s*\(/);
+    if (m2) return m2[1].trim();
+  }
+  return null;
+}
+async function post(url, body){
+  const r = await fetch(url, {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(body)});
+  return await r.json();
+}
+async function start(action){
+  const path = $('path').value.trim().replace(/^"|"$/g, '');
+  if (!path){alert('请先拖入、选择或粘贴文件路径'); return;}
+  clearLog();
+  currentAction = action;
+  $('btnDiag').disabled = true; $('btnRec').disabled = true;
+  setStatus('running', action === 'diagnose' ? '正在诊断…' : '正在恢复…');
+  showProgress({phase: action === 'diagnose' ? '正在启动诊断…' : '正在启动恢复流程…'});
+  if (action === 'recover') $('ctrlBox').style.display = 'flex';
+  try {
+    const res = await post('/api/' + action, {
+      path,
+      level: $('level').value,
+      dict: $('dict').value.trim().replace(/^"|"$/g, ''),
+      workers: Number($('workers').value) || 0,
+      extract: $('extract').checked,
+      verify: $('verify').checked,
+    });
+    if (res.error){setStatus('error', '请求失败'); appendLines(['[错误] ' + res.error]);
+      $('btnDiag').disabled = false; $('btnRec').disabled = false; return;}
+    saveRecent('wb_recent_files', path);
+    const d = $('dict').value.trim().replace(/^"|"$/g, '');
+    if (d) saveRecent('wb_recent_dicts', d);
+    currentTask = res.task_id;
+    pollTimer = setInterval(async () => {
+      try {
+        const r = await fetch('/api/task/' + currentTask);
+        const t = await r.json();
+        appendLines(t.lines || []);
+        showProgress(t.progress);
+        if (t.status === 'running'){
+          $('btnPause').textContent = t.paused ? '▶ 继续' : '⏸ 暂停';
+          $('btnPause').dataset.action = t.paused ? 'resume' : 'pause';
+          setStatus('running', t.paused ? '已暂停' : (action === 'diagnose' ? '正在诊断…' : '正在恢复…'));
+        }
+        if (t.status === 'done' || t.status === 'error' || t.status === 'stopped'){
+          clearInterval(pollTimer); pollTimer = null;
+          const hit = findHit(t.lines || []);
+          const label = t.status === 'stopped' ? '已停止'
+                      : hit ? '已命中密码'
+                      : (t.status === 'done' ? '已完成' : '执行出错');
+          setStatus(t.status === 'error' ? 'error' : 'done', label);
+          if (hit){ $('hitPwd').textContent = hit; $('hitBox').classList.add('show'); }
+          $('ctrlBox').style.display = 'none';
+          $('btnDiag').disabled = false; $('btnRec').disabled = false;
+        }
+      } catch(e){ clearInterval(pollTimer); pollTimer = null; setStatus('error','连接中断');
+        $('ctrlBox').style.display = 'none';
+        $('btnDiag').disabled = false; $('btnRec').disabled = false; }
+    }, 300);
+  } catch(e){ setStatus('error','无法连接本地服务'); appendLines(['[错误] ' + e]);
+    $('ctrlBox').style.display = 'none';
+    $('btnDiag').disabled = false; $('btnRec').disabled = false; }
+}
+async function control(action){
+  if (!currentTask) return;
+  try {
+    const r = await post('/api/control/' + currentTask, {action});
+    if (r.error){ appendLines(['[错误] ' + r.error]); return; }
+    if (action === 'pause'){
+      $('btnPause').textContent = '▶ 继续'; $('btnPause').dataset.action = 'resume';
+      setStatus('running', '已暂停');
+    } else if (action === 'resume'){
+      $('btnPause').textContent = '⏸ 暂停'; $('btnPause').dataset.action = 'pause';
+      setStatus('running', '正在恢复…');
+    } else {
+      $('btnPause').disabled = true; $('btnStop').disabled = true;
+      setStatus('running', '正在停止…');
+    }
+  } catch(e){ appendLines(['[错误] ' + e]); }
+}
+
+/* ---- 最近使用 ---- */
+function recentList(key){
+  try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch(e){ return []; }
+}
+function saveRecent(key, path){
+  const arr = recentList(key).filter(x => x !== path);
+  arr.unshift(path);
+  localStorage.setItem(key, JSON.stringify(arr.slice(0, 6)));
+}
+function renderRecents(){
+  for (const [key, target] of [['wb_recent_files','recentFiles'], ['wb_recent_dicts','recentDicts']]){
+    const arr = recentList(key);
+    $(target).innerHTML = arr.map(p =>
+      '<span class="chip" title="'+esc(p)+'" data-recent="'+esc(p)+'" data-target="'+(key==='wb_recent_files'?'path':'dict')+'">'+esc(p)+'</span>'
+    ).join('');
+  }
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-recent]');
+  if (c){ $(c.dataset.target).value = c.dataset.recent; }
+});
+
+/* ---- 拖拽选文件 ---- */
+let dragDepth = 0;
+window.addEventListener('dragenter', e => {
+  if (!e.dataTransfer || !Array.from(e.dataTransfer.types).includes('Files')) return;
+  e.preventDefault(); dragDepth++;
+  $('dropmask').classList.add('show');
+  $('dropZone').classList.add('dragover');
+});
+window.addEventListener('dragover', e => {
+  if (!e.dataTransfer || !Array.from(e.dataTransfer.types).includes('Files')) return;
+  e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+});
+window.addEventListener('dragleave', e => {
+  e.preventDefault(); dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth){ $('dropmask').classList.remove('show'); $('dropZone').classList.remove('dragover'); }
+});
+window.addEventListener('drop', e => {
+  e.preventDefault(); dragDepth = 0;
+  $('dropmask').classList.remove('show'); $('dropZone').classList.remove('dragover');
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (!f) return;
+  const p = f.path || (window.webkitGetAsEntry ? '' : '');
+  if (!p){ alert('浏览器未提供本地路径，请点「浏览文件」选择'); return; }
+  const inDict = e.target === $('dict') || $('dict').contains(e.target) || $('btnDict').contains(e.target);
+  if (inDict || /\.txt$/i.test(f.name)){ $('dict').value = p; }
+  else { $('path').value = p; }
+});
+
+/* ---- 目录浏览弹窗 ---- */
+function openDialog(mode){
+  browseMode = mode;
+  $('dlgTitle').textContent = mode === 'dict' ? '选择密码本文件' : '选择目标文件';
+  $('dlgHint').textContent = mode === 'dict' ? '点击 .txt 密码本文件' : '点击文件名即选中';
+  $('dlgSearch').value = '';
+  $('mask').classList.add('show');
+  loadDir(localStorage.getItem('wb_last_dir') || '');
+}
+function closeDialog(){ $('mask').classList.remove('show'); }
+function renderDirList(keyword){
+  const kw = (keyword || '').trim().toLowerCase();
+  const dirs = (dirCache.dirs||[]).filter(x => !kw || x.name.toLowerCase().includes(kw));
+  const files = (dirCache.files||[]).filter(x => !kw || x.name.toLowerCase().includes(kw));
+  let html = '';
+  for (const x of dirs)
+    html += '<div class="fitem dir" data-dir="'+esc(x.path)+'"><span class="ic">📁</span><span class="nm">'+esc(x.name)+'</span><span class="sz">目录</span></div>';
+  for (const x of files)
+    html += '<div class="fitem" data-file="'+esc(x.path)+'"><span class="ic">📄</span><span class="nm">'+esc(x.name)+'</span><span class="sz">'+fmtSize(x.size)+'</span><span class="dt">'+esc(x.mtime)+'</span></div>';
+  $('flist').innerHTML = html || '<div class="empty" style="padding:50px">'+(kw?'没有匹配的文件':'此目录为空')+'</div>';
+}
+async function loadDir(dir){
+  try {
+    const r = await fetch('/api/browse?dir=' + encodeURIComponent(dir));
+    const d = await r.json();
+    if (d.error){ $('flist').innerHTML = '<div class="fitem"><span class="l-err">'+esc(d.error)+'</span></div>'; return; }
+    if (d.current) localStorage.setItem('wb_last_dir', d.current);
+    $('dlgPath').value = d.current || '';
+    $('btnUp').disabled = !d.parent;
+    $('btnUp').dataset.parent = d.parent || '';
+    $('drives').innerHTML = (d.drives||[]).map(x =>
+      '<button data-dir="'+esc(x.path)+'">'+esc(x.name)+'</button>').join('');
+    $('shortcuts').innerHTML = (d.shortcuts||[]).map(x =>
+      '<button data-dir="'+esc(x.path)+'">'+esc(x.name)+'</button>').join('');
+    dirCache = {dirs:d.dirs||[], files:d.files||[]};
+    $('dlgSearch').value = '';
+    renderDirList('');
+  } catch(e){ $('flist').innerHTML = '<div class="fitem">加载失败：'+esc(e)+'</div>'; }
+}
+function fmtSize(n){
+  if (n < 1024) return n + ' B';
+  const u = ['KB','MB','GB','TB']; let i = -1;
+  do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
+  return n.toFixed(1) + ' ' + u[i];
+}
+
+$('btnDiag').onclick = () => start('diagnose');
+$('btnRec').onclick = () => start('recover');
+$('btnPause').onclick = () => control($('btnPause').dataset.action || 'pause');
+$('btnStop').onclick = () => control('stop');
+$('btnBrowse').onclick = () => openDialog('file');
+$('btnDict').onclick = () => openDialog('dict');
+$('dlgClose').onclick = closeDialog;
+$('mask').onclick = e => { if (e.target === $('mask')) closeDialog(); };
+$('btnUp').onclick = () => loadDir($('btnUp').dataset.parent || '');
+$('btnGo').onclick = () => loadDir($('dlgPath').value.trim());
+$('dlgPath').onkeydown = e => { if (e.key === 'Enter') loadDir($('dlgPath').value.trim()); };
+$('dlgSearch').oninput = e => renderDirList(e.target.value);
+$('flist').onclick = e => {
+  const dir = e.target.closest('[data-dir]');
+  if (dir){ loadDir(dir.dataset.dir); return; }
+  const f = e.target.closest('[data-file]');
+  if (f){ $(browseMode === 'dict' ? 'dict' : 'path').value = f.dataset.file; closeDialog(); }
+};
+$('drives').onclick = e => { const b = e.target.closest('[data-dir]'); if (b) loadDir(b.dataset.dir); };
+$('shortcuts').onclick = e => { const b = e.target.closest('[data-dir]'); if (b) loadDir(b.dataset.dir); };
+$('btnClear').onclick = clearLog;
+$('btnCopy').onclick = async () => {
+  const txt = $('log').innerText;
+  try { await navigator.clipboard.writeText(txt); $('btnCopy').textContent = '已复制';
+    setTimeout(() => $('btnCopy').textContent = '复制日志', 1200); }
+  catch(e){ alert('复制失败，请手动选中日志文本'); }
+};
+$('btnCopyPwd').onclick = async () => {
+  try { await navigator.clipboard.writeText($('hitPwd').textContent); $('btnCopyPwd').textContent = '已复制';
+    setTimeout(() => $('btnCopyPwd').textContent = '复制密码', 1200); }
+  catch(e){ alert('复制失败，请手动选中密码'); }
+};
+async function checkVersion(){
+  try {
+    const r = await fetch('/api/version');
+    const v = await r.json();
+    $('ver').textContent = 'v' + v.version;
+    if (v.version !== UI_VERSION) setStatus('error', '服务版本不匹配，请重启程序');
+  } catch(e){}
+}
+renderRecents();
+checkVersion();
+</script>
+</body>
+</html>
